@@ -17,7 +17,7 @@ jobs:
       - run: node scripts/prod-smoke.js    # 4. real process in production mode: start-up validation, endpoints, graceful shutdown
       - run: npm run audit:prod            # 5. runtime dependency vulnerabilities (fails on high/critical)
       - run: npm run sbom                  # 6. software bill of materials
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: sbom, path: sbom.json }
       - name: Secret scan (own rules)
         run: npm run scan:secrets
