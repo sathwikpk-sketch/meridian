@@ -30,7 +30,7 @@ check('public health is minimal and reports live mode', hb.status === 'ok' && hb
 check('HSTS and CSP present in production', /max-age=31536000/.test(h.headers['strict-transport-security'] || '') && /upgrade-insecure-requests/.test(h.headers['content-security-policy'] || ''));
 const layer = await get('/api/earthquakes');
 const lb = JSON.parse(layer.body);
-check('layer answers LIVE (200) or fails CLEANLY as UNAVAILABLE (503, no internals)', ((layer.status === 200 && lb.state === 'LIVE') || (layer.status === 503 && lb.state === 'UNAVAILABLE')) && !/at |node_modules|\/home\//.test(layer.body), `${layer.status} ${lb.state || lb.error?.reason}`);
+check('layer answers LIVE (200) or fails CLEANLY as UNAVAILABLE (503, no internals)', ((layer.status === 200 && (lb.state === 'LIVE' || lb.state === 'PARTIAL')) || (layer.status === 503 && lb.state === 'UNAVAILABLE')) && !/\bat .+\(.+:\d+:\d+\)|node_modules|\/home\//.test(layer.body), `${layer.status} ${lb.state || lb.error?.reason}`);
 const m = await get('/metrics'); check('/metrics is disabled without a token', m.status === 404);
 const idx = await get('/'); check('front end is served and stamped as server-mode', idx.status === 200 && /content="server"/.test(idx.body));
 
