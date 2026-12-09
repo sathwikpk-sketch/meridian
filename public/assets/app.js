@@ -90,25 +90,25 @@ function satGetTex(z,x,y){
  var k=z+'/'+y+'/'+x;if(satCache[k])return satCache[k];
  var tx=satLoader.load('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+k);
  tx.minFilter=THREE.LinearFilter;satCache[k]=tx;satKeys.push(k);
- if(satKeys.length>80){var old=satKeys.shift();if(satCache[old]){satCache[old].dispose();delete satCache[old]}}
+ if(satKeys.length>140){var old=satKeys.shift();if(satCache[old]){satCache[old].dispose();delete satCache[old]}}
  return tx;
 }
 function satClear(){while(satGroup.children.length){var m=satGroup.children.pop();m.geometry.dispose();m.material.dispose()}}
 function satTileUpdate(){
  if(!lay.satmap||mode!=='app')return;
  var nw=performance.now();if(nw-satAt<180)return;
- var z=Math.max(3,Math.min(14,Math.round(3.6-Math.log2(Math.max(.002,zc-1)))));
+ var z=Math.max(3,Math.min(15,Math.round(3.6-Math.log2(Math.max(.0015,zc-1)))));
  var v=pick(W/2,H/2);if(!v)return;
  var g=geo(v),lat=Math.max(-85,Math.min(85,g[0])),lon=g[1],n=1<<z;
  var tx0=Math.floor((lon+180)/360*n),lr=lat*Math.PI/180,ty0=Math.floor((1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n);
  var sig=z+':'+tx0+':'+ty0;if(sig===satLast)return;satLast=sig;satAt=nw;
  satClear();
- for(var dy=-1;dy<=1;dy++){
+ for(var dy=-2;dy<=2;dy++){
   var ty=ty0+dy;if(ty<0||ty>=n)continue;
   var latN=Math.atan(Math.sinh(Math.PI*(1-2*ty/n)))*180/Math.PI;
   var latS=Math.atan(Math.sinh(Math.PI*(1-2*(ty+1)/n)))*180/Math.PI;
   var th0=(90-latN)*Math.PI/180,thLen=(latN-latS)*Math.PI/180;
-  for(var dx=-1;dx<=1;dx++){
+  for(var dx=-2;dx<=2;dx++){
    var tx=((tx0+dx)%n+n)%n;
    var phi0=tx/n*Math.PI*2,phiLen=Math.PI*2/n;
    var sg=new THREE.SphereGeometry(.9906,8,8,phi0,phiLen,th0,thLen);
@@ -254,7 +254,7 @@ var teth=new THREE.Line(tgeo,new THREE.LineBasicMaterial({color:0xaab6cc,transpa
 }catch(e){rep(e)}
 var AK=[[.7,-.02,.46,-.45],[.7,-.3,.34,-.3],[-.62,-.12,.36,.5],[.7,-.2,.34,-.4],[.76,.55,.22,-.2],[.8,-.15,.44,-.3],[.8,-.15,.44,-.3]],AKA=[.66,-.55,.3,-.4],ap=AK[0].slice(),pSP=0;
 // ----- app state -----
-var arr=0,fvx=0,fvy=0,fx=0,fy=0,lastEv=0,flee=0,hy=0,hx=0,dtG=.016,spinT=0,pingT=0,pointT=0,pv=new THREE.Vector3(),wasNear=false,heartCd=0,mode='story',lay={f:1,s:1,c:1,t:1},appZ=3.6,zc=5.4,Q=new THREE.Quaternion(),savedY=0,drag=null;
+var arr=0,fvx=0,fvy=0,fx=0,fy=0,lastEv=0,flee=0,hy=0,hx=0,dtG=.016,spinT=0,pingT=0,pointT=0,pv=new THREE.Vector3(),wasNear=false,heartCd=0,mode='story',lay={f:1,s:1,c:1,t:1,satmap:1},appZ=3.6,zc=5.4,Q=new THREE.Quaternion(),savedY=0,drag=null,LV_DATA={};
 var names=['London','New York','Tokyo','Sydney','Dubai','Mumbai','Bengaluru','Singapore','São Paulo','San Francisco','Paris','Johannesburg','Moscow','Shanghai','Cairo','Mexico City'];
 var mk=new THREE.Group();mk.visible=false;G.add(mk);
 var mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0],3));
@@ -319,7 +319,49 @@ cv.addEventListener('pointermove',function(e){if(mode!=='app')return;
  if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y,k=.005*Math.max(.008,(zc-1)/2.6);drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;Q.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dy*k,dx*k,0)));tip.style.opacity=0;return}
  var v=pick(e.clientX,e.clientY);
  if(v){var n=near(v);setRo(fmt(geo(v)));tip.textContent=names[n.i];tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.style.opacity=n.a<.07?1:0}else{setRo(null);tip.style.opacity=0}},{passive:true});
+var fcard=document.getElementById('fcard');
+function pickFeature(v){
+ var layers=[['eq','q','Earthquake','#ef4444'],['out','o','Outage','#f43f5e'],['dis','d','Disaster','#eab308'],['ev','e','Event','#a855f7'],['fire','w','Fire hotspot','#f97316'],['cam','c','Camera','#10b981'],['gd','g','World event','#14b8a6'],['fl','f','Flight','#0ea5e9']];
+ var maxAng=Math.min(.14,.035*Math.max(.2,zc-.9)),best=null,bestA=maxAng;
+ for(var li=0;li<layers.length;li++){
+  var key=layers[li][0],lk=layers[li][1],arrD=LV_DATA[key];
+  if(!lay[lk]||!arrD||!arrD.length)continue;
+  var step=arrD.length>2500?2:1;
+  for(var idx=0;idx<arrD.length;idx+=step){
+   var it=arrD[idx];if(typeof it.lat!=='number'||typeof it.lon!=='number')continue;
+   var a=v.angleTo(ll(it.lat,it.lon,1).normalize());
+   if(a<bestA){bestA=a;best={item:it,label:layers[li][2],color:layers[li][3],key:key}}
+  }
+ }
+ return best;
+}
+function showFCard(hit,v){
+ if(!fcard)return;
+ clearNode(fcard);
+ var hd=el('div','fcard-hd'),tg=el('span','fcard-tag'),dot=document.createElement('i');
+ dot.style.background=hit.color;tg.appendChild(dot);tg.appendChild(document.createTextNode(hit.label));
+ var xb=el('button','fcard-x','×');xb.setAttribute('aria-label','Close detail');xb.onclick=function(){fcard.hidden=true};
+ hd.appendChild(tg);hd.appendChild(xb);fcard.appendChild(hd);
+ var it=hit.item,title=it.place||it.title||it.callsign||it.name||it.country||hit.label;
+ if(hit.key==='eq'&&it.mag!=null)title='M'+Number(it.mag).toFixed(1)+' · '+title;
+ fcard.appendChild(el('div','fcard-t',String(title)));
+ var rows=[['Coords',fmt([it.lat,it.lon])]];
+ if(it.alt!=null)rows.push(['Altitude',Math.round(it.alt).toLocaleString()+' m']);
+ if(it.spd!=null)rows.push(['Speed',Math.round(it.spd)+' kt']);
+ if(it.frp!=null)rows.push(['FRP',it.frp+' MW']);
+ if(it.sev)rows.push(['Severity',it.sev]);
+ if(it.t)rows.push(['Time',String(it.t).slice(0,19).replace('T',' ')]);
+ rows.forEach(function(r){var rw=el('div','fcard-r');rw.appendChild(document.createTextNode(r[0]));var b=document.createElement('b');b.textContent=String(r[1]);rw.appendChild(b);fcard.appendChild(rw)});
+ var acts=el('div','fcard-acts');
+ var pb=el('button','btn p','Pin spot');pb.onclick=function(){pin(v);fcard.hidden=true};acts.appendChild(pb);
+ var u=safeUrl(it.url||it.link);
+ if(u){var al=el('a','btn','Source ↗');al.href=u;al.target='_blank';al.rel='noopener noreferrer';acts.appendChild(al)}
+ fcard.appendChild(acts);fcard.hidden=false;
+}
 cv.addEventListener('pointerup',function(e){if(mode!=='app'||!drag)return;var click=drag.m<6;drag=null;if(!click)return;var v=pick(e.clientX,e.clientY);if(!v)return;
+ var hit=pickFeature(v);
+ if(hit){drop(ll(hit.item.lat,hit.item.lon,1).normalize());showFCard(hit,v);return}
+ if(fcard)fcard.hidden=true;
  var n=near(v),g=geo(v),km=Math.round(n.a*6371);drop(v);setAct('Pin this place',function(){pin(v)});
  say(km<400?'You’re right by '+names[n.i]+' at '+fmt(g)+'.':fmt(g)+'. The nearest city on my list is '+names[n.i]+', about '+km.toLocaleString()+' km away.')});
 cv.addEventListener('wheel',function(e){if(mode!=='app')return;e.preventDefault();appZ=Math.max(1.012,Math.min(8,appZ+e.deltaY*.0022*Math.max(.02,appZ-1)))},{passive:false});
@@ -329,8 +371,8 @@ document.querySelectorAll('.tg').forEach(function(b){b.onclick=function(){var k=
 var chips=document.getElementById('chips');
 names.forEach(function(nm,i){var b=document.createElement('button');b.className='chip';b.textContent=nm;b.onclick=function(){drop(ll(C[i][0],C[i][1],1).normalize());say(window.__live&&FL.length?'Flying to '+nm+'. About '+nearN(C[i][0],C[i][1])+' aircraft within roughly 800 km.':(demoOn()?'Flying to '+nm+'. About '+(20+(i*7)%60)+' simulated aircraft overhead (DEMO).':'Flying to '+nm+'.'))};chips.appendChild(b)});
 setInterval(function(){if(demoOn())document.getElementById('ac').textContent=(10200+Math.round(Math.random()*400)).toLocaleString();document.getElementById('utc').textContent='UTC '+new Date().toISOString().substr(11,8)},1000);
-function openApp(fw){if(window.__live)liveKick();else if(!window.__probed&&/^https?:$/.test(location.protocol)){window.__probed=1;liveProbe()}sayB.style.display='none';savedY=fw===true?tops[5]:scrollY;if(fw===true){arr=2;document.body.classList.add('arrive');setTimeout(function(){document.body.classList.remove('arrive')},2800)}document.body.classList.add('app');mode='app';Q.copy(G.quaternion);appZ=3.6;say('Live map ready. Drag to rotate, scroll to zoom, or click any point and I’ll report its coordinates.')}
-function closeApp(){document.body.classList.remove('app');mode='story';satGroup.visible=false;landPts.visible=true;globeMat.map=gtex;globeMat.needsUpdate=true;sayB.textContent='Launch the map →';sayB.onclick=defaultAct;mk.visible=false;scrollTo(0,savedY);sY=savedY;warpGo=false;active=-1}
+function openApp(fw){if(window.__live)liveKick();else if(!window.__probed&&/^https?:$/.test(location.protocol)){window.__probed=1;liveProbe()}sayB.style.display='none';savedY=fw===true?tops[5]:scrollY;if(fw===true){arr=2;document.body.classList.add('arrive');setTimeout(function(){document.body.classList.remove('arrive')},2800)}document.body.classList.add('app');mode='app';Q.copy(G.quaternion);appZ=3.6;if(lay.satmap)loadSatImagery();say('Live map ready. Drag to rotate, scroll to zoom, or click any point for live telemetry.')}
+function closeApp(){document.body.classList.remove('app');mode='story';if(fcard)fcard.hidden=true;satGroup.visible=false;landPts.visible=true;globeMat.map=gtex;globeMat.needsUpdate=true;sayB.textContent='Launch the map →';sayB.onclick=defaultAct;mk.visible=false;scrollTo(0,savedY);sY=savedY;warpGo=false;active=-1}
 document.querySelectorAll('.launch').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();go('Entering the live map',openApp)})});
 document.getElementById('back').onclick=function(){go('Back to the story',closeApp)};
 // ===== features: ask / time machine / above me / explain / share / watch / secret =====
@@ -483,23 +525,23 @@ function reconSetup(){
    out.appendChild(el('div','hd',(x.j.source||'').toUpperCase()));showObj(out,x.j.result,0)}).catch(function(){out.textContent='The lookup service did not answer. Try again shortly.'}).then(function(){go.disabled=false})}
  go.onclick=run;inp.onkeydown=function(e){e.stopPropagation();if(e.key==='Enter')run()}}
 var LOADERS={
- flights:function(){return apiGet('/api/flights?limit=20000',30000).then(function(d){FL=d.items.map(function(a){return{lat:a.lat,lon:a.lon,hdg:a.hdg,spd:a.spd,alt:a.alt,gnd:a.gnd}});
+ flights:function(){return apiGet('/api/flights?limit=20000',30000).then(function(d){FL=d.items.map(function(a){return{lat:a.lat,lon:a.lon,hdg:a.hdg,spd:a.spd,alt:a.alt,gnd:a.gnd,callsign:a.callsign}});LV_DATA.fl=FL;
   fillPts(LV.fl,FL,1.004,function(f,c){f.gnd?c.setRGB(.45,.5,.62):f.alt<3000?c.setRGB(.05,.65,1):f.alt<9000?c.setRGB(0,.82,.95):c.setRGB(.38,.4,1)});FLt=Date.now();paintFlights(0);document.getElementById('ac').textContent=d.total.toLocaleString()})},
  satellites:function(){return apiGet('/api/satellites?limit=6000').then(function(d){fillPts(LV.sat,d.items,1.02,null);var iss=d.items.filter(function(x){return x.id===25544})[0];window.__issLive=iss?[iss.lat,iss.lon]:null;document.getElementById('satn').textContent=d.total.toLocaleString()})},
- earthquakes:function(){return apiGet('/api/earthquakes?limit=2500').then(function(d){fillPts(LV.eq,d.items,1.006,function(q,c){q.mag>=5?c.setRGB(1,.1,.2):q.mag>=4?c.setRGB(1,.38,0):c.setRGB(1,.62,0)});
+ earthquakes:function(){return apiGet('/api/earthquakes?limit=2500').then(function(d){LV_DATA.eq=d.items;fillPts(LV.eq,d.items,1.006,function(q,c){q.mag>=5?c.setRGB(1,.1,.2):q.mag>=4?c.setRGB(1,.38,0):c.setRGB(1,.62,0)});
   var now=Date.now(),fresh=d.items.filter(function(q){return seenQ&&!seenQ[q.id]});
   EVL=EVL.filter(function(e){return e.type!=='quake'});d.items.forEach(function(q){var h=(now-Date.parse(q.t))/36e5;if(h>=0&&h<=24)EVL.push({type:'quake',la:q.lat,lo:q.lon,h:h,place:q.place||'unknown',mag:(q.mag||0).toFixed(1)})});evlRebuild();
   if(!seenQ){seenQ={};clearNode(feedEl);EVL.filter(function(e){return e.type==='quake'}).slice(0,4).reverse().forEach(function(e){var dv=feedRow('quake',evLabel(e),new Date(now-e.h*36e5).toISOString().substr(11,5));feedEl.insertBefore(dv,feedEl.firstChild)})}
   fresh.slice(0,3).forEach(function(q){pushEvent({type:'quake',la:q.lat,lo:q.lon,place:q.place||'unknown',mag:(q.mag||0).toFixed(1)})});d.items.forEach(function(q){seenQ[q.id]=1})})},
- fires:function(){return apiGet('/api/fires?limit=8000',60000).then(function(d){fillPts(LV.fire,d.items,1.005,null);var now=Date.now();EVL=EVL.filter(function(e){return e.type!=='fire'});d.items.slice(0,30).forEach(function(f){var h=f.t?(now-Date.parse(f.t))/36e5:12;if(h>=0&&h<=24)EVL.push({type:'fire',la:f.lat,lo:f.lon,h:h,place:'hotspot'})});evlRebuild()})},
- events:function(){return apiGet('/api/events?limit=600').then(function(d){fillPts(LV.ev,d.items,1.007,null);var now=Date.now();EVL=EVL.filter(function(e){return e.type!=='storm'&&e.type!=='event'});d.items.forEach(function(x){var h=x.t?(now-Date.parse(x.t))/36e5:12;if(h>=0&&h<=24)EVL.push({type:x.cat==='severeStorms'?'storm':'event',la:x.lat,lo:x.lon,h:h,place:x.title})});evlRebuild()})},
- disasters:function(){return apiGet('/api/disasters?limit=3000').then(function(d){fillPts(LV.dis,d.items,1.008,null)})},
- outages:function(){return apiGet('/api/outages?limit=600').then(function(d){fillPts(LV.out,d.items,1.009,null)})},
- gdelt:function(){return apiGet('/api/gdelt?limit=3000',45000).then(function(d){fillPts(LV.gd,d.items,1.003,function(x,c){x.quad>=3?c.setRGB(.96,.2,.45):c.setRGB(.08,.78,.72)})})},
+ fires:function(){return apiGet('/api/fires?limit=8000',60000).then(function(d){LV_DATA.fire=d.items;fillPts(LV.fire,d.items,1.005,null);var now=Date.now();EVL=EVL.filter(function(e){return e.type!=='fire'});d.items.slice(0,30).forEach(function(f){var h=f.t?(now-Date.parse(f.t))/36e5:12;if(h>=0&&h<=24)EVL.push({type:'fire',la:f.lat,lo:f.lon,h:h,place:'hotspot'})});evlRebuild()})},
+ events:function(){return apiGet('/api/events?limit=600').then(function(d){LV_DATA.ev=d.items;fillPts(LV.ev,d.items,1.007,null);var now=Date.now();EVL=EVL.filter(function(e){return e.type!=='storm'&&e.type!=='event'});d.items.forEach(function(x){var h=x.t?(now-Date.parse(x.t))/36e5:12;if(h>=0&&h<=24)EVL.push({type:x.cat==='severeStorms'?'storm':'event',la:x.lat,lo:x.lon,h:h,place:x.title})});evlRebuild()})},
+ disasters:function(){return apiGet('/api/disasters?limit=3000').then(function(d){LV_DATA.dis=d.items;fillPts(LV.dis,d.items,1.008,null)})},
+ outages:function(){return apiGet('/api/outages?limit=600').then(function(d){LV_DATA.out=d.items;fillPts(LV.out,d.items,1.009,null)})},
+ gdelt:function(){return apiGet('/api/gdelt?limit=3000',45000).then(function(d){LV_DATA.gd=d.items;fillPts(LV.gd,d.items,1.003,function(x,c){x.quad>=3?c.setRGB(.96,.2,.45):c.setRGB(.08,.78,.72)})})},
  providers:function(){return apiGet('/api/providers',10000).then(function(d){PV=d.providers;renderData();var o=overall(PV);setDataState(d.mode==='demo'?'DEMO':o[0],o[1]);PV.forEach(function(p){var b=document.querySelector('.tg[data-l="'+({flights:'f',satellites:'s',cctv:'c',earthquakes:'q',fires:'w',events:'e',disasters:'d',outages:'o',gdelt:'g'}[p.id]||'~')+'"]');if(b&&p.limitations)b.title=p.state+' \u00b7 '+p.limitations})})},
  markets:function(){return apiGet('/api/markets').then(function(d){MK=d.items;renderIntel()})},
  news:function(){return apiGet('/api/news?limit=40').then(function(d){NW=d.items;renderIntel()})},
- cctv:function(){return apiGet('/api/cctv?limit=6000').then(function(d){fillPts(LV.cam,d.items,1.006,null);document.getElementById('camn').textContent=d.total.toLocaleString()})}
+ cctv:function(){return apiGet('/api/cctv?limit=6000').then(function(d){LV_DATA.cam=d.items;fillPts(LV.cam,d.items,1.006,null);document.getElementById('camn').textContent=d.total.toLocaleString()})}
 };
 function liveKick(){Object.keys(SCH).forEach(function(k){SCH[k].at=0})}
 function liveTick(){if(mode!=='app'||document.hidden)return;var now=Date.now();
@@ -622,8 +664,8 @@ function loop2(){
  try{warpFx(t,dt,st0)}catch(e){rep(e)}
  var band=function(c,mn){return Math.max(mn,1-Math.abs(secF-c))};
  var FF=st0?band(1,.18):lay.f,SS=st0?band(2,.05):lay.s,CC=st0?band(3,0):lay.c;
- fm.opacity=!demoOn()&&!st0?0:.55*FF;plane.material.opacity=!demoOn()&&!st0?0:FF;cityPts.visible=st0||!!lay.t;
- so.children.forEach(function(g){g.children[0].material.opacity=.28*SS;g.children[1].material.opacity=SS});
+ fm.opacity=!demoOn()&&!st0?0:(st0?.55:.78)*FF;plane.material.opacity=!demoOn()&&!st0?0:FF;cityPts.visible=st0||!!lay.t;
+ so.children.forEach(function(g){g.children[0].material.opacity=(st0?.28:.48)*SS;g.children[1].material.opacity=SS});
  camM.opacity=!demoOn()&&!st0?0:CC*(.6+.4*Math.sin(t*3));camM.size=.048+.014*Math.sin(t*3);
  glow.position.copy(G.position);
  // plane motion
