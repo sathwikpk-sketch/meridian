@@ -58,7 +58,7 @@ if(typeof THREE==='undefined'){webglFail();return}
 var cv=document.getElementById('c'),R;
 try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){webglFail();return}
 R.setPixelRatio(Math.min(devicePixelRatio,1.5));
-var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.02,100),G=new THREE.Group();sc.add(G);
+var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.002,100),G=new THREE.Group();sc.add(G);
 function ll(a,o,r){var p=(90-a)*Math.PI/180,t=(o+180)*Math.PI/180;return new THREE.Vector3(-r*Math.sin(p)*Math.cos(t),r*Math.cos(p),r*Math.sin(p)*Math.sin(t))}
 var sp=document.createElement('canvas');sp.width=sp.height=64;var x=sp.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.4,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
 var tex=new THREE.CanvasTexture(sp);
@@ -84,9 +84,42 @@ var globeMat=new THREE.MeshBasicMaterial({map:gtex}),globeMesh=new THREE.Mesh(ne
 G.add(globeMesh);
 var satCanvas=document.createElement('canvas');satCanvas.width=2048;satCanvas.height=1024;
 var satTex=new THREE.CanvasTexture(satCanvas);satTex.anisotropy=4;
-var satLoaded=0,satLoading=false;
+var satLoaded=0,satLoading=false,satGroup=new THREE.Group(),satLoader=new THREE.TextureLoader(),satCache={},satKeys=[],satLast='',satAt=0;
+satLoader.setCrossOrigin('anonymous');satGroup.visible=false;G.add(satGroup);
+function satGetTex(z,x,y){
+ var k=z+'/'+y+'/'+x;if(satCache[k])return satCache[k];
+ var tx=satLoader.load('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+k);
+ tx.minFilter=THREE.LinearFilter;satCache[k]=tx;satKeys.push(k);
+ if(satKeys.length>80){var old=satKeys.shift();if(satCache[old]){satCache[old].dispose();delete satCache[old]}}
+ return tx;
+}
+function satClear(){while(satGroup.children.length){var m=satGroup.children.pop();m.geometry.dispose();m.material.dispose()}}
+function satTileUpdate(){
+ if(!lay.satmap||mode!=='app')return;
+ var nw=performance.now();if(nw-satAt<180)return;
+ var z=Math.max(3,Math.min(14,Math.round(3.6-Math.log2(Math.max(.002,zc-1)))));
+ var v=pick(W/2,H/2);if(!v)return;
+ var g=geo(v),lat=Math.max(-85,Math.min(85,g[0])),lon=g[1],n=1<<z;
+ var tx0=Math.floor((lon+180)/360*n),lr=lat*Math.PI/180,ty0=Math.floor((1-Math.log(Math.tan(lr)+1/Math.cos(lr))/Math.PI)/2*n);
+ var sig=z+':'+tx0+':'+ty0;if(sig===satLast)return;satLast=sig;satAt=nw;
+ satClear();
+ for(var dy=-1;dy<=1;dy++){
+  var ty=ty0+dy;if(ty<0||ty>=n)continue;
+  var latN=Math.atan(Math.sinh(Math.PI*(1-2*ty/n)))*180/Math.PI;
+  var latS=Math.atan(Math.sinh(Math.PI*(1-2*(ty+1)/n)))*180/Math.PI;
+  var th0=(90-latN)*Math.PI/180,thLen=(latN-latS)*Math.PI/180;
+  for(var dx=-1;dx<=1;dx++){
+   var tx=((tx0+dx)%n+n)%n;
+   var phi0=tx/n*Math.PI*2,phiLen=Math.PI*2/n;
+   var sg=new THREE.SphereGeometry(.9906,8,8,phi0,phiLen,th0,thLen);
+   var sm=new THREE.MeshBasicMaterial({map:satGetTex(z,tx,ty)});
+   satGroup.add(new THREE.Mesh(sg,sm));
+  }
+ }
+}
 function loadSatImagery(){
- if(satLoaded){globeMat.map=satTex;globeMat.needsUpdate=true;return}
+ satGroup.visible=true;if(typeof landPts!=='undefined')landPts.visible=false;
+ if(satLoaded){globeMat.map=satTex;globeMat.needsUpdate=true;satLast='';satTileUpdate();return}
  if(satLoading)return;satLoading=true;
  var ctx=satCanvas.getContext('2d'),z=2,n=4,done=0,ok=0;
  ctx.fillStyle='#0a1e3f';ctx.fillRect(0,0,2048,1024);
@@ -99,7 +132,7 @@ function loadSatImagery(){
     var my=(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2*n;
     if(my>=y0&&my<y0+1){ctx.drawImage(im,0,(my-y0)*256,256,1,dx,py,w,1)}
    }
-   ok++;if(++done===n*n&&ok>0){satLoaded=1;satLoading=false;satTex.needsUpdate=true;if(lay.satmap){globeMat.map=satTex;globeMat.needsUpdate=true}}
+   ok++;if(++done===n*n&&ok>0){satLoaded=1;satLoading=false;satTex.needsUpdate=true;if(lay.satmap){globeMat.map=satTex;globeMat.needsUpdate=true;satLast='';satTileUpdate()}}
   };
   im.onerror=function(){if(++done===n*n){satLoading=false;if(!ok)say('Satellite imagery could not be loaded (offline or blocked).')}};
   im.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y0+'/'+x0;
@@ -108,7 +141,7 @@ function loadSatImagery(){
 var gp=[],N0=24000,ga=Math.PI*(3-Math.sqrt(5));
 for(var i=0;i<N0;i++){var y=1-2*(i+.5)/N0,r=Math.sqrt(1-y*y),th=ga*i,px=Math.cos(th)*r,pz=Math.sin(th)*r,lo=Math.atan2(pz,-px)*180/Math.PI-180;if(lo<-180)lo+=360;if(isLand(Math.asin(y)*180/Math.PI,lo))gp.push(px*1.002,y*1.002,pz*1.002)}
 var gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
-var landM=PM(0x2a3f6b,.008,.5);G.add(new THREE.Points(gg,landM));
+var landM=PM(0x2a3f6b,.008,.5),landPts=new THREE.Points(gg,landM);G.add(landPts);
 var glow=new THREE.Mesh(new THREE.SphereGeometry(1.1,48,48),new THREE.ShaderMaterial({transparent:true,side:THREE.BackSide,depthWrite:false,uniforms:{k:{value:1}},
  vertexShader:'varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform float k;varying vec3 n;void main(){float i=pow(max(.0,.78-dot(n,vec3(0,0,1))),3.);vec3 c=mix(vec3(.32,.85,1.),vec3(.88,.96,1.),smoothstep(-.4,.7,n.y*.8+n.x*.5));gl_FragColor=vec4(c,min(1.,i*.34*k));}'}));sc.add(glow);
@@ -283,21 +316,21 @@ function drop(v){pointT=4;mk.position.copy(v).multiplyScalar(1.01);mk.visible=tr
 var ro=document.getElementById('ro'),tip=document.getElementById('tip');
 cv.addEventListener('pointerdown',function(e){if(mode!=='app')return;drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',function(e){if(mode!=='app')return;
- if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y,k=.005*Math.max(.04,(zc-1)/2.6);drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;Q.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dy*k,dx*k,0)));tip.style.opacity=0;return}
+ if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y,k=.005*Math.max(.008,(zc-1)/2.6);drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;Q.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dy*k,dx*k,0)));tip.style.opacity=0;return}
  var v=pick(e.clientX,e.clientY);
  if(v){var n=near(v);setRo(fmt(geo(v)));tip.textContent=names[n.i];tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.style.opacity=n.a<.07?1:0}else{setRo(null);tip.style.opacity=0}},{passive:true});
 cv.addEventListener('pointerup',function(e){if(mode!=='app'||!drag)return;var click=drag.m<6;drag=null;if(!click)return;var v=pick(e.clientX,e.clientY);if(!v)return;
  var n=near(v),g=geo(v),km=Math.round(n.a*6371);drop(v);setAct('Pin this place',function(){pin(v)});
  say(km<400?'You’re right by '+names[n.i]+' at '+fmt(g)+'.':fmt(g)+'. The nearest city on my list is '+names[n.i]+', about '+km.toLocaleString()+' km away.')});
-cv.addEventListener('wheel',function(e){if(mode!=='app')return;e.preventDefault();appZ=Math.max(1.12,Math.min(8,appZ+e.deltaY*.0022*Math.max(.15,appZ-1)))},{passive:false});
-document.getElementById('zi').onclick=function(){appZ=Math.max(1.12,appZ-Math.max(.08,(appZ-1)*.38))};
-document.getElementById('zo').onclick=function(){appZ=Math.min(8,appZ+Math.max(.12,(appZ-1)*.45))};
-document.querySelectorAll('.tg').forEach(function(b){b.onclick=function(){var k=b.dataset.l;lay[k]=lay[k]?0:1;b.classList.toggle('on');if(k==='satmap'){if(lay.satmap)loadSatImagery();else{globeMat.map=gtex;globeMat.needsUpdate=true}}}});
+cv.addEventListener('wheel',function(e){if(mode!=='app')return;e.preventDefault();appZ=Math.max(1.012,Math.min(8,appZ+e.deltaY*.0022*Math.max(.02,appZ-1)))},{passive:false});
+document.getElementById('zi').onclick=function(){appZ=Math.max(1.012,appZ-Math.max(.01,(appZ-1)*.38))};
+document.getElementById('zo').onclick=function(){appZ=Math.min(8,appZ+Math.max(.02,(appZ-1)*.45))};
+document.querySelectorAll('.tg').forEach(function(b){b.onclick=function(){var k=b.dataset.l;lay[k]=lay[k]?0:1;b.classList.toggle('on');if(k==='satmap'){if(lay.satmap)loadSatImagery();else{satGroup.visible=false;landPts.visible=true;globeMat.map=gtex;globeMat.needsUpdate=true}}}});
 var chips=document.getElementById('chips');
 names.forEach(function(nm,i){var b=document.createElement('button');b.className='chip';b.textContent=nm;b.onclick=function(){drop(ll(C[i][0],C[i][1],1).normalize());say(window.__live&&FL.length?'Flying to '+nm+'. About '+nearN(C[i][0],C[i][1])+' aircraft within roughly 800 km.':(demoOn()?'Flying to '+nm+'. About '+(20+(i*7)%60)+' simulated aircraft overhead (DEMO).':'Flying to '+nm+'.'))};chips.appendChild(b)});
 setInterval(function(){if(demoOn())document.getElementById('ac').textContent=(10200+Math.round(Math.random()*400)).toLocaleString();document.getElementById('utc').textContent='UTC '+new Date().toISOString().substr(11,8)},1000);
 function openApp(fw){if(window.__live)liveKick();else if(!window.__probed&&/^https?:$/.test(location.protocol)){window.__probed=1;liveProbe()}sayB.style.display='none';savedY=fw===true?tops[5]:scrollY;if(fw===true){arr=2;document.body.classList.add('arrive');setTimeout(function(){document.body.classList.remove('arrive')},2800)}document.body.classList.add('app');mode='app';Q.copy(G.quaternion);appZ=3.6;say('Live map ready. Drag to rotate, scroll to zoom, or click any point and I’ll report its coordinates.')}
-function closeApp(){document.body.classList.remove('app');mode='story';sayB.textContent='Launch the map →';sayB.onclick=defaultAct;mk.visible=false;scrollTo(0,savedY);sY=savedY;warpGo=false;active=-1}
+function closeApp(){document.body.classList.remove('app');mode='story';satGroup.visible=false;landPts.visible=true;globeMat.map=gtex;globeMat.needsUpdate=true;sayB.textContent='Launch the map →';sayB.onclick=defaultAct;mk.visible=false;scrollTo(0,savedY);sY=savedY;warpGo=false;active=-1}
 document.querySelectorAll('.launch').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();go('Entering the live map',openApp)})});
 document.getElementById('back').onclick=function(){go('Back to the story',closeApp)};
 // ===== features: ask / time machine / above me / explain / share / watch / secret =====
@@ -585,7 +618,7 @@ function loop2(){
  if(st0){zc=L(0);cam.position.set(0,0,zc);
   G.position.x=mob?0:L(1);G.position.y=mob?L(2)*.5-.7:L(2);
   G.rotation.y=L(3)+(rm?0:t*.04)+smx*.15;G.rotation.x=L(4)+smy*.1}
- else{arr=Math.max(0,arr-dt);zc+=(appZ-zc)*(1-Math.exp(-dt*(arr>0?2.4:8.5)));cam.position.set(0,0,zc);G.position.x*=Math.exp(-dt*6);G.position.y*=Math.exp(-dt*6);G.quaternion.slerp(Q,1-Math.exp(-dt*9))}
+ else{arr=Math.max(0,arr-dt);zc+=(appZ-zc)*(1-Math.exp(-dt*(arr>0?2.4:8.5)));cam.position.set(0,0,zc);G.position.x*=Math.exp(-dt*6);G.position.y*=Math.exp(-dt*6);G.quaternion.slerp(Q,1-Math.exp(-dt*9));if(lay.satmap)satTileUpdate()}
  try{warpFx(t,dt,st0)}catch(e){rep(e)}
  var band=function(c,mn){return Math.max(mn,1-Math.abs(secF-c))};
  var FF=st0?band(1,.18):lay.f,SS=st0?band(2,.05):lay.s,CC=st0?band(3,0):lay.c;
