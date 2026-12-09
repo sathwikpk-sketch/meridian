@@ -60,7 +60,7 @@ try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreferen
 R.setPixelRatio(Math.min(devicePixelRatio,1.5));
 var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.002,100),G=new THREE.Group();sc.add(G);
 function ll(a,o,r){var p=(90-a)*Math.PI/180,t=(o+180)*Math.PI/180;return new THREE.Vector3(-r*Math.sin(p)*Math.cos(t),r*Math.cos(p),r*Math.sin(p)*Math.sin(t))}
-var sp=document.createElement('canvas');sp.width=sp.height=64;var x=sp.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.4,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
+var sp=document.createElement('canvas');sp.width=sp.height=64;var x=sp.getContext('2d'),g=x.createRadialGradient(32,32,16,32,32,30);g.addColorStop(0,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.arc(32,32,30,0,Math.PI*2);x.fill();x.fillStyle='rgba(4,6,13,.85)';x.beginPath();x.arc(32,32,19,0,Math.PI*2);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(32,32,15,0,Math.PI*2);x.fill();
 var tex=new THREE.CanvasTexture(sp);
 function PM(c,s,o){return new THREE.PointsMaterial({color:c,size:s,map:tex,transparent:true,opacity:o,depthWrite:false,sizeAttenuation:true})}
 // globe
@@ -315,10 +315,18 @@ function near(v){var b=0,m=9;C.forEach(function(c,i){var a=v.angleTo(ll(c[0],c[1
 function drop(v){pointT=4;mk.position.copy(v).multiplyScalar(1.01);mk.visible=true;Q.setFromUnitVectors(v,new THREE.Vector3(0,0,1));appZ=Math.min(appZ,3.4)}
 var ro=document.getElementById('ro'),tip=document.getElementById('tip');
 cv.addEventListener('pointerdown',function(e){if(mode!=='app')return;drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)});
+var hoverAt=0;
 cv.addEventListener('pointermove',function(e){if(mode!=='app')return;
  if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y,k=.005*Math.max(.008,(zc-1)/2.6);drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;Q.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dy*k,dx*k,0)));tip.style.opacity=0;return}
+ var nw=performance.now();if(nw-hoverAt<45)return;hoverAt=nw;
  var v=pick(e.clientX,e.clientY);
- if(v){var n=near(v);setRo(fmt(geo(v)));tip.textContent=names[n.i];tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.style.opacity=n.a<.07?1:0}else{setRo(null);tip.style.opacity=0}},{passive:true});
+ if(v){setRo(fmt(geo(v)));var hit=pickFeature(v);
+  if(hit){var it=hit.item,t0=it.place||it.title||it.callsign||it.name||it.country||hit.label;
+   if(hit.key==='eq'&&it.mag!=null)t0='M'+Number(it.mag).toFixed(1)+' · '+t0;
+   else if(hit.key==='fl'&&it.alt!=null)t0=t0+' · '+Math.round(it.alt)+' m';
+   else if(hit.key==='by'&&it.waveM!=null)t0=t0+' · '+it.waveM+' m wave';
+   tip.textContent=hit.label+': '+t0;tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.style.opacity=1;return}
+  var n=near(v);tip.textContent=names[n.i];tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.style.opacity=n.a<.07?1:0}else{setRo(null);tip.style.opacity=0}},{passive:true});
 var fcard=document.getElementById('fcard');
 function pickFeature(v){
  var layers=[['eq','q','Earthquake','#ef4444'],['al','al','Weather alert','#fbbf24'],['out','o','Outage','#f43f5e'],['dis','d','Disaster','#eab308'],['ev','e','Event','#a855f7'],['fire','w','Fire hotspot','#f97316'],['by','by','Ocean buoy','#06b6d4'],['cam','c','Camera','#10b981'],['gd','g','World event','#14b8a6'],['fl','f','Flight','#0ea5e9']];
@@ -326,7 +334,7 @@ function pickFeature(v){
  for(var li=0;li<layers.length;li++){
   var key=layers[li][0],lk=layers[li][1],arrD=LV_DATA[key];
   if(!lay[lk]||!arrD||!arrD.length)continue;
-  var step=arrD.length>2500?2:1;
+  var step=(zc>2.2&&arrD.length>2500)?2:1;
   for(var idx=0;idx<arrD.length;idx+=step){
    var it=arrD[idx];if(typeof it.lat!=='number'||typeof it.lon!=='number')continue;
    var a=v.angleTo(ll(it.lat,it.lon,1).normalize());
@@ -488,7 +496,11 @@ function overall(list){var k=list.filter(function(p){return p.state!=='UNKNOWN'}
 function renderData(){var box=document.getElementById('dl');if(!box)return;clearNode(box);PV.forEach(function(p){var row=el('div','dp'),h=el('div','dh');h.appendChild(el('span','dchip s-'+p.state.toLowerCase(),p.state));h.appendChild(el('b',null,p.title));h.appendChild(el('small',null,p.lastSuccess?ago(p.ageSec):'\u2014'));row.appendChild(h);row.appendChild(el('div','dsrc','Source: '+p.source));if(p.failureCode)row.appendChild(el('div','derr','Last problem: '+p.failureCode.replace('_',' ')));if(p.limitations){var d=document.createElement('details');d.appendChild(el('summary',null,'About this data'));d.appendChild(el('p',null,p.limitations+(p.license?' Licence: '+p.license+'.':'')));row.appendChild(d)}box.appendChild(row)})}
 function dataSetup(){var lt=document.querySelector('.pnl.l .tabs'),lp=document.querySelector('.pnl.l'),b=el('button',null,'Data');b.dataset.t='data';lt.appendChild(b);bindTab(b);var p=el('div','tp');p.id='t-data';p.hidden=true;p.appendChild(el('p','hint','Third-party open data. It may be delayed, incomplete or wrong. Not for navigation, trading or emergency decisions.'));var l=el('div');l.id='dl';p.appendChild(l);lp.appendChild(p);setupTabs()}
 function liveDegrade(id,err){if(err)liveErr[id]=err;else delete liveErr[id]}
-function liveVis(){var app=mode==='app';LV.fl.p.visible=app&&!!lay.f;LV.sat.p.visible=app&&!!lay.s;LV.cam.p.visible=app&&!!lay.c;LV.eq.p.visible=app&&!!lay.q;LV.fire.p.visible=app&&!!lay.w;LV.ev.p.visible=app&&!!lay.e;LV.dis.p.visible=app&&!!lay.d;LV.out.p.visible=app&&!!lay.o;LV.gd.p.visible=app&&!!lay.g;if(LV.al)LV.al.p.visible=app&&!!lay.al;if(LV.by)LV.by.p.visible=app&&!!lay.by;LV.eq.m.size=.06+.015*Math.sin(Date.now()/300)}
+function liveVis(){var app=mode==='app',zs=Math.max(.1,Math.min(1.15,(zc-1)/2.6));
+ LV.fl.p.visible=app&&!!lay.f;LV.sat.p.visible=app&&!!lay.s;LV.cam.p.visible=app&&!!lay.c;LV.eq.p.visible=app&&!!lay.q;LV.fire.p.visible=app&&!!lay.w;LV.ev.p.visible=app&&!!lay.e;LV.dis.p.visible=app&&!!lay.d;LV.out.p.visible=app&&!!lay.o;LV.gd.p.visible=app&&!!lay.g;if(LV.al)LV.al.p.visible=app&&!!lay.al;if(LV.by)LV.by.p.visible=app&&!!lay.by;
+ LV.fl.m.size=.026*zs;LV.sat.m.size=.034*zs;LV.cam.m.size=.042*zs;LV.fire.m.size=.032*zs;LV.ev.m.size=.052*zs;LV.dis.m.size=.055*zs;LV.out.m.size=.062*zs;LV.gd.m.size=.03*zs;
+ if(LV.al)LV.al.m.size=.058*zs;if(LV.by)LV.by.m.size=.036*zs;
+ LV.eq.m.size=(.054+.012*Math.sin(Date.now()/300))*zs;cityPts.material.size=.048*zs}
 function paintFlights(dt){var a=LV.fl.g.attributes.position.array,n=Math.min(FL.length,LV.fl.max);
  for(var i=0;i<n;i++){var f=FL[i];if(dt&&!f.gnd&&f.spd>0&&f.hdg!==null){var d=f.spd*dt,h=f.hdg*D2R;f.lat=Math.max(-85,Math.min(85,f.lat+Math.cos(h)*d/111320));f.lon+=Math.sin(h)*d/(111320*Math.max(.1,Math.cos(f.lat*D2R)));if(f.lon>180)f.lon-=360;else if(f.lon<-180)f.lon+=360}
   var ph=(90-f.lat)*D2R,th=(f.lon+180)*D2R,sp=Math.sin(ph);a[i*3]=-1.004*sp*Math.cos(th);a[i*3+1]=1.004*Math.cos(ph);a[i*3+2]=1.004*sp*Math.sin(th)}
