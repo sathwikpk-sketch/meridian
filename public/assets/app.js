@@ -58,7 +58,7 @@ if(typeof THREE==='undefined'){webglFail();return}
 var cv=document.getElementById('c'),R;
 try{R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,powerPreference:'high-performance'})}catch(e){webglFail();return}
 R.setPixelRatio(Math.min(devicePixelRatio,1.5));
-var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,100),G=new THREE.Group();sc.add(G);
+var sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.02,100),G=new THREE.Group();sc.add(G);
 function ll(a,o,r){var p=(90-a)*Math.PI/180,t=(o+180)*Math.PI/180;return new THREE.Vector3(-r*Math.sin(p)*Math.cos(t),r*Math.cos(p),r*Math.sin(p)*Math.sin(t))}
 var sp=document.createElement('canvas');sp.width=sp.height=64;var x=sp.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.4,'rgba(255,255,255,.8)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
 var tex=new THREE.CanvasTexture(sp);
@@ -80,7 +80,31 @@ function paintGlobe(dk){var lcol=dk?[28,58,110]:[252,253,255];
  for(var d=-75;d<=75;d+=15){var yy=(90-d)/180*1024;x2.beginPath();x2.moveTo(0,yy);x2.lineTo(2048,yy);x2.stroke()}
  for(var d=-180;d<=180;d+=15){var xx=(d+180)/360*2048;x2.beginPath();x2.moveTo(xx,0);x2.lineTo(xx,1024);x2.stroke()}
  gtex.needsUpdate=true}
-G.add(new THREE.Mesh(new THREE.SphereGeometry(.99,96,64),new THREE.MeshBasicMaterial({map:gtex})));
+var globeMat=new THREE.MeshBasicMaterial({map:gtex}),globeMesh=new THREE.Mesh(new THREE.SphereGeometry(.99,96,64),globeMat);
+G.add(globeMesh);
+var satCanvas=document.createElement('canvas');satCanvas.width=2048;satCanvas.height=1024;
+var satTex=new THREE.CanvasTexture(satCanvas);satTex.anisotropy=4;
+var satLoaded=0,satLoading=false;
+function loadSatImagery(){
+ if(satLoaded){globeMat.map=satTex;globeMat.needsUpdate=true;return}
+ if(satLoading)return;satLoading=true;
+ var ctx=satCanvas.getContext('2d'),z=2,n=4,done=0,ok=0;
+ ctx.fillStyle='#0a1e3f';ctx.fillRect(0,0,2048,1024);
+ for(var ty=0;ty<n;ty++)for(var tx=0;tx<n;tx++)(function(x0,y0){
+  var im=new Image();im.crossOrigin='anonymous';
+  im.onload=function(){
+   var w=2048/n,dx=x0*w;
+   for(var py=0;py<1024;py++){
+    var lat=(90-py/1024*180)*Math.PI/180;
+    var my=(1-Math.log(Math.tan(lat)+1/Math.cos(lat))/Math.PI)/2*n;
+    if(my>=y0&&my<y0+1){ctx.drawImage(im,0,(my-y0)*256,256,1,dx,py,w,1)}
+   }
+   ok++;if(++done===n*n&&ok>0){satLoaded=1;satLoading=false;satTex.needsUpdate=true;if(lay.satmap){globeMat.map=satTex;globeMat.needsUpdate=true}}
+  };
+  im.onerror=function(){if(++done===n*n){satLoading=false;if(!ok)say('Satellite imagery could not be loaded (offline or blocked).')}};
+  im.src='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/'+z+'/'+y0+'/'+x0;
+ })(tx,ty);
+}
 var gp=[],N0=24000,ga=Math.PI*(3-Math.sqrt(5));
 for(var i=0;i<N0;i++){var y=1-2*(i+.5)/N0,r=Math.sqrt(1-y*y),th=ga*i,px=Math.cos(th)*r,pz=Math.sin(th)*r,lo=Math.atan2(pz,-px)*180/Math.PI-180;if(lo<-180)lo+=360;if(isLand(Math.asin(y)*180/Math.PI,lo))gp.push(px*1.002,y*1.002,pz*1.002)}
 var gg=new THREE.BufferGeometry();gg.setAttribute('position',new THREE.Float32BufferAttribute(gp,3));
@@ -259,16 +283,16 @@ function drop(v){pointT=4;mk.position.copy(v).multiplyScalar(1.01);mk.visible=tr
 var ro=document.getElementById('ro'),tip=document.getElementById('tip');
 cv.addEventListener('pointerdown',function(e){if(mode!=='app')return;drag={x:e.clientX,y:e.clientY,m:0};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',function(e){if(mode!=='app')return;
- if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y,k=.005*zc/3.6;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;Q.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dy*k,dx*k,0)));tip.style.opacity=0;return}
+ if(drag){var dx=e.clientX-drag.x,dy=e.clientY-drag.y,k=.005*Math.max(.04,(zc-1)/2.6);drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;Q.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(dy*k,dx*k,0)));tip.style.opacity=0;return}
  var v=pick(e.clientX,e.clientY);
  if(v){var n=near(v);setRo(fmt(geo(v)));tip.textContent=names[n.i];tip.style.left=e.clientX+'px';tip.style.top=e.clientY+'px';tip.style.opacity=n.a<.07?1:0}else{setRo(null);tip.style.opacity=0}},{passive:true});
 cv.addEventListener('pointerup',function(e){if(mode!=='app'||!drag)return;var click=drag.m<6;drag=null;if(!click)return;var v=pick(e.clientX,e.clientY);if(!v)return;
  var n=near(v),g=geo(v),km=Math.round(n.a*6371);drop(v);setAct('Pin this place',function(){pin(v)});
  say(km<400?'You’re right by '+names[n.i]+' at '+fmt(g)+'.':fmt(g)+'. The nearest city on my list is '+names[n.i]+', about '+km.toLocaleString()+' km away.')});
-cv.addEventListener('wheel',function(e){if(mode!=='app')return;e.preventDefault();appZ=Math.max(2.9,Math.min(7,appZ+e.deltaY*.0045))},{passive:false});
-document.getElementById('zi').onclick=function(){appZ=Math.max(2.9,appZ-.6)};
-document.getElementById('zo').onclick=function(){appZ=Math.min(7,appZ+.6)};
-document.querySelectorAll('.tg').forEach(function(b){b.onclick=function(){var k=b.dataset.l;lay[k]=lay[k]?0:1;b.classList.toggle('on')}});
+cv.addEventListener('wheel',function(e){if(mode!=='app')return;e.preventDefault();appZ=Math.max(1.12,Math.min(8,appZ+e.deltaY*.0022*Math.max(.15,appZ-1)))},{passive:false});
+document.getElementById('zi').onclick=function(){appZ=Math.max(1.12,appZ-Math.max(.08,(appZ-1)*.38))};
+document.getElementById('zo').onclick=function(){appZ=Math.min(8,appZ+Math.max(.12,(appZ-1)*.45))};
+document.querySelectorAll('.tg').forEach(function(b){b.onclick=function(){var k=b.dataset.l;lay[k]=lay[k]?0:1;b.classList.toggle('on');if(k==='satmap'){if(lay.satmap)loadSatImagery();else{globeMat.map=gtex;globeMat.needsUpdate=true}}}});
 var chips=document.getElementById('chips');
 names.forEach(function(nm,i){var b=document.createElement('button');b.className='chip';b.textContent=nm;b.onclick=function(){drop(ll(C[i][0],C[i][1],1).normalize());say(window.__live&&FL.length?'Flying to '+nm+'. About '+nearN(C[i][0],C[i][1])+' aircraft within roughly 800 km.':(demoOn()?'Flying to '+nm+'. About '+(20+(i*7)%60)+' simulated aircraft overhead (DEMO).':'Flying to '+nm+'.'))};chips.appendChild(b)});
 setInterval(function(){if(demoOn())document.getElementById('ac').textContent=(10200+Math.round(Math.random()*400)).toLocaleString();document.getElementById('utc').textContent='UTC '+new Date().toISOString().substr(11,8)},1000);
