@@ -112,6 +112,8 @@ body.app #c{touch-action:none}
 .tg[data-l="o"]::before{background:#f43f5e;color:#f43f5e}
 .tg[data-l="g"]::before{background:#14b8a6;color:#14b8a6}
 .tg[data-l="a"]::before{background:#22d3ee;color:#22d3ee}
+.tg[data-l="al"]::before{background:#fbbf24;color:#fbbf24}
+.tg[data-l="by"]::before{background:#06b6d4;color:#06b6d4}
 .tg[data-l="satmap"]::before{background:#38bdf8;color:#38bdf8}
 .idx{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .idx .hd{margin:0 0 8px;font:600 10px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--mute)}

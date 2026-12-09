@@ -77,6 +77,10 @@ export const feodoFixture = [
   { ip_address: '203.0.113.7', port: 80, status: 'online', malware: 'Emotet', country: 'NL' },
 ];
 
+export const ndbcFixture = `#STN       LAT      LON  YYYY MM DD hh mm WDIR WSPD   GST WVHT   DPD   APD MWD   PRES  PTDY  ATMP  WTMP  DEWP  VIS  TIDE
+41001    34.700  -72.640 2026 10 09 23 50 180   8.5  10.2  2.1    9   6.2 175 1015.2  -0.5  22.1  24.3  18.0   MM    MM
+46042    36.785 -122.398 2026 10 09 23 50 310  11.0  13.5  3.2   12   7.8 300 1018.4  +0.2  15.4  13.9  12.1   MM    MM`;
+
 // ---- synthetic but well-formed TLEs (checksums computed) ----
 const checksum = (line) => { let s = 0; for (const ch of line) { if (ch >= '0' && ch <= '9') s += +ch; else if (ch === '-') s += 1; } return s % 10; };
 export function makeTLE(name, num, { incl, raan, ecc = 0.0007, argp = 130, ma = 0, mm, epoch = '26280.50000000' }) {

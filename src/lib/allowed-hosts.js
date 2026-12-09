@@ -2,7 +2,7 @@
 const HOSTS = [
   // flights, satellites, hazards
   'opensky-network.org', 'auth.opensky-network.org', 'api.adsb.lol', 'celestrak.org', 'earthquake.usgs.gov', 'firms.modaps.eosdis.nasa.gov', 'eonet.gsfc.nasa.gov',
-  'services.swpc.noaa.gov', 'api.weather.gov', 'www.gdacs.org', 'data.gdeltproject.org', 'api.ioda.inetintel.cc.gatech.edu',
+  'services.swpc.noaa.gov', 'api.weather.gov', 'www.gdacs.org', 'data.gdeltproject.org', 'api.ioda.inetintel.cc.gatech.edu', 'www.ndbc.noaa.gov',
   // cameras
   'api.tfl.gov.uk', 'caltrans-gis.dot.ca.gov', '511on.ca', '511.alberta.ca', 'api.data.gov.sg', 'traffic.ottawa.ca',
   // cyber

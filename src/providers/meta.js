@@ -15,4 +15,5 @@ export const PROVIDER_META = {
   markets: { limitations: 'Delayed, informational quotes from unofficial/free sources. Not investment advice and not suitable for trading.', license: 'Yahoo Finance (unofficial), CoinGecko, ECB via Frankfurter', expectedUpdateSec: 120 },
   outages: { limitations: 'Country-level internet disruption signals (IODA). Shown at the country centre, not the actual location of the outage.', license: 'Georgia Tech IODA (open)', expectedUpdateSec: 600, allowEmpty: true },
   news: { limitations: 'Headlines from six outlets with different ownership and editorial lines. Not a complete or neutral picture.', license: 'Headlines/links only, from public RSS', expectedUpdateSec: 600, expectChangeMin: 180 },
+  buoys: { limitations: 'NOAA NDBC marine buoys (coastal & ocean stations); missing sensors report null.', license: 'NOAA NDBC (public domain)', expectedUpdateSec: 600, allowEmpty: true },
 };

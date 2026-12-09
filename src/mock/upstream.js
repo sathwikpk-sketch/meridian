@@ -19,6 +19,7 @@ export function createMockFetch(overrides = {}) {
     if (u.includes('planetary_k_index_1m')) return json(F.swpcKpObjectsFixture);
     if (u.includes('noaa-scales')) return json(F.swpcScalesFixture);
     if (u.includes('api.weather.gov')) return json(F.nwsFixture);
+    if (u.includes('ndbc.noaa.gov')) return text(F.ndbcFixture);
     if (u.includes('api.tfl.gov.uk')) return json(F.tflFixture);
     if (u.includes('cwwp2.dot.ca.gov')) return json(F.caltransFixture);
     if (u.includes('services.nvd.nist.gov')) return json(F.nvdFixture);

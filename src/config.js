@@ -41,7 +41,7 @@ export function loadConfig(env = process.env) {
   if (!!openskyId !== !!openskySecret) problems.push('OPENSKY_CLIENT_ID and OPENSKY_CLIENT_SECRET must be set together');
   const firms = str('FIRMS_API_KEY');
   if (firms && !/^[A-Za-z0-9]{16,64}$/.test(firms)) problems.push('FIRMS_API_KEY has an unexpected format');
-  const quake = str('EARTHQUAKE_FEED', '2.5_day');
+  const quake = str('EARTHQUAKE_FEED', 'all_day');
   if (!QUAKE_FEED.test(quake)) problems.push('EARTHQUAKE_FEED must be a USGS feed name such as 2.5_day or all_hour');
   const groups = str('SATELLITE_GROUPS', 'stations,visual,weather,gps-ops,science,geo').split(',').map((s) => s.trim()).filter(Boolean);
   for (const g of groups) if (!SAT_GROUPS.includes(g)) problems.push(`SATELLITE_GROUPS contains unknown group "${g.slice(0, 30)}" (allowed: ${SAT_GROUPS.join(', ')})`);

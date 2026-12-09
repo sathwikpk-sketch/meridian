@@ -11,7 +11,7 @@ test('health, layer catalogue and unknown routes', async (t) => {
   const h = await json(await s.get('/api/health'));
   assert.equal(h.status, 'ok'); assert.equal(h.mode, 'demo'); assert.ok(!('sources' in h) && !('cache' in h), 'health must not expose internals');
   const l = await json(await s.get('/api/layers'));
-  assert.equal(l.layers.length, 15); assert.ok(l.layers.some((x) => x.id === 'flights'));
+  assert.equal(l.layers.length, 16); assert.ok(l.layers.some((x) => x.id === 'flights'));
   const r = await s.get('/api/nope'); assert.equal(r.status, 404); assert.equal((await r.json()).error.code, 'unknown_layer');
   const r2 = await s.get('/api/a/b/c'); assert.equal(r2.status, 404); assert.equal((await r2.json()).error.code, 'not_found');
 });

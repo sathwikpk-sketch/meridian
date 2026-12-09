@@ -13,6 +13,7 @@ import { gdelt } from './gdelt.js';
 import { markets } from './markets.js';
 import { outages } from './outages.js';
 import { news } from './news.js';
+import { buoys } from './buoys.js';
 import { PROVIDER_META } from './meta.js';
 import { Breaker } from '../lib/breaker.js';
 import { UpstreamError } from '../lib/http.js';
@@ -24,7 +25,7 @@ const newest = (items, now) => { let best = null; for (const it of items) for (c
 /** Builds every layer and wraps load() with: circuit breaker, validation gate, empty/unchanged detection and health bookkeeping. */
 export function buildRegistry(ctx) {
   const map = new Map();
-  for (const make of [flights, military, satellites, earthquakes, fires, events, spaceWeather, alerts, cctv, cyber, disasters, gdelt, markets, outages, news]) {
+  for (const make of [flights, military, satellites, earthquakes, fires, events, spaceWeather, alerts, cctv, cyber, disasters, gdelt, markets, outages, news, buoys]) {
     const base = make(ctx);
     const p = Object.assign(base, PROVIDER_META[base.id] || {});
     const raw = p.load.bind(p);
