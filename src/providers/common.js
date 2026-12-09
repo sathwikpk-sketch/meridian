@@ -21,7 +21,18 @@ export async function pool(tasks, limit = 4) {
 }
 export const decodeEntities = (s) => String(s ?? '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&apos;/g, "'").replace(/&amp;/g, '&');
 export const stripTags = (s) => decodeEntities(String(s ?? '').replace(/<!\[CDATA\[|\]\]>/g, '')).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-const tag = (item, name) => { const m = item.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`, 'i')); return m ? m[1].replace(/^<!\[CDATA\[|\]\]>$/g, '') : null; };
+const tag = (item, name) => {
+  const low = item.toLowerCase();
+  const openPrefix = `<${name.toLowerCase()}`;
+  const start = low.indexOf(openPrefix);
+  if (start === -1) return null;
+  const gt = item.indexOf('>', start + openPrefix.length);
+  if (gt === -1) return null;
+  const closeTag = `</${name.toLowerCase()}>`;
+  const end = low.indexOf(closeTag, gt + 1);
+  if (end === -1) return null;
+  return item.slice(gt + 1, end).replace(/^<!\[CDATA\[|\]\]>$/g, '');
+};
 /** Splits RSS/Atom XML into entries without a DOM (feeds are simple; ReDoS-safe split instead of one giant regex). */
 export function rssItems(xml) {
   const parts = String(xml).split(/<(?:item|entry)[\s>]/i).slice(1);

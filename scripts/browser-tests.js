@@ -60,7 +60,7 @@ if (want('xss')) {
   const gdacs = `<rss xmlns:geo="x" xmlns:gdacs="y"><channel><item><title>${evil.replace(/</g, '&lt;').replace(/>/g, '&gt;')} flood</title><link>https://www.gdacs.org/x</link><geo:lat>1</geo:lat><geo:long>2</geo:long><gdacs:eventtype>FL</gdacs:eventtype><gdacs:eventid>1</gdacs:eventid><gdacs:alertlevel>Red</gdacs:alertlevel></item></channel></rss>`;
   const s = await serve({ mock: false, fetchOverrides: { 'earthquake.usgs.gov': (u, { json }) => json(quake), 'feeds.bbci.co.uk': (u, { text }) => text(rss(), 200), 'www.gdacs.org': (u, { text }) => text(gdacs) } });
   const pins = JSON.stringify([{ la: 10, lo: 20, name: evil }, { la: 'x', lo: 1, name: 'bad' }, { la: 999, lo: 0, name: 'out of range' }, 5, null, 'str', { la: 1, lo: 1, name: 'Good pin' }, { la: 2, lo: 2, name: 'a'.repeat(500) }]);
-  const p = await page({ init: `try{localStorage.setItem('mp',${JSON.stringify(pins)});localStorage.setItem('mu','<img src=x onerror=window.__xss=4>');localStorage.setItem('mt','"><script>window.__xss=5</script>')}catch(e){}` });
+  const p = await page({ init: `try{localStorage.setItem('mp',${JSON.stringify(pins)});localStorage.setItem('mu','<img src=x onerror=window.__xss=4>');localStorage.setItem('mt','"><scr'+'ipt>window.__xss=5</scr'+'ipt>')}catch(e){}` });
   await p.goto(s.base + '/?api=https://evil.example&q=<script>window.__xss=6</script>', { waitUntil: 'load' }); await sleep(9000); await launch(p, 16000);
   await p.evaluate(() => { document.querySelector('.pnl.l .tabs button[data-t=watch]').click(); }); await sleep(500);
   const w = await p.evaluate(() => [...document.querySelectorAll('#pins .pin span')].map((x) => x.textContent));
