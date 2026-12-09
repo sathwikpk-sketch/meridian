@@ -32,7 +32,7 @@
     "express": "^4.19.2",
     "express-rate-limit": "^8.7.1",
     "helmet": "^7.1.0",
-    "satellite.js": "^5.0.0",
+    "satellite.js": "^7.2.0",
     "undici": "^6.29.0"
   },
   "devDependencies": {
