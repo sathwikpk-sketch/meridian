@@ -1,0 +1,129 @@
+{
+  "when": "2026-10-15T12:23:54.829Z",
+  "node": "v22.22.2",
+  "cpu": "1 x Intel(R) Xeon(R) Processor @ 2.80GHz",
+  "totalMemGB": 3.9,
+  "seconds": 6,
+  "results": {
+    "health": {
+      "path": "/healthz",
+      "connections": 50,
+      "seconds": 6,
+      "requests": 7597,
+      "rps": 1262,
+      "p50ms": 33,
+      "p95ms": 77.1,
+      "p99ms": 128.2,
+      "maxMs": 662.1,
+      "statusCodes": {
+        "200": 7597
+      },
+      "errors": 0,
+      "MBperSec": 0,
+      "clientRssDeltaMB": 21
+    },
+    "earthquakes_cached": {
+      "path": "/api/earthquakes?limit=100",
+      "connections": 50,
+      "seconds": 6,
+      "requests": 7081,
+      "rps": 1174,
+      "p50ms": 37.9,
+      "p95ms": 77.3,
+      "p99ms": 97.9,
+      "maxMs": 172,
+      "statusCodes": {
+        "200": 7081
+      },
+      "errors": 0,
+      "MBperSec": 1.4,
+      "clientRssDeltaMB": 21.6
+    },
+    "flights_cached_500": {
+      "path": "/api/flights?limit=500",
+      "connections": 50,
+      "seconds": 6.1,
+      "requests": 2686,
+      "rps": 439,
+      "p50ms": 104.4,
+      "p95ms": 173,
+      "p99ms": 198.3,
+      "maxMs": 318.8,
+      "statusCodes": {
+        "200": 2686
+      },
+      "errors": 0,
+      "MBperSec": 43.6,
+      "clientRssDeltaMB": 51.7
+    },
+    "satellites_computed_per_request": {
+      "path": "/api/satellites?limit=200",
+      "connections": 20,
+      "seconds": 6,
+      "requests": 4593,
+      "rps": 763,
+      "p50ms": 22.6,
+      "p95ms": 46.3,
+      "p99ms": 90.4,
+      "maxMs": 201.7,
+      "statusCodes": {
+        "200": 4593
+      },
+      "errors": 0,
+      "MBperSec": 6.3,
+      "clientRssDeltaMB": 26
+    },
+    "static_index": {
+      "path": "/",
+      "connections": 50,
+      "seconds": 6,
+      "requests": 7966,
+      "rps": 1322,
+      "p50ms": 31.9,
+      "p95ms": 71.7,
+      "p99ms": 98.3,
+      "maxMs": 140,
+      "statusCodes": {
+        "200": 7966
+      },
+      "errors": 0,
+      "MBperSec": 13.2,
+      "clientRssDeltaMB": 36.2
+    },
+    "earthquakes_200_conns": {
+      "path": "/api/earthquakes?limit=100",
+      "connections": 200,
+      "seconds": 6.2,
+      "requests": 8219,
+      "rps": 1334,
+      "p50ms": 140.9,
+      "p95ms": 196.9,
+      "p99ms": 353.4,
+      "maxMs": 426.3,
+      "statusCodes": {
+        "200": 8219
+      },
+      "errors": 0,
+      "MBperSec": 1.6,
+      "clientRssDeltaMB": 41
+    }
+  },
+  "baselineRssMB": 91,
+  "rssAfterHttpLoadMB": 136,
+  "sse": {
+    "opened": 500,
+    "rssWith500ClientsMB": 136,
+    "rssBeforeMB": 136,
+    "rssAfterCloseMB": 136,
+    "churnConnectDisconnect": 300,
+    "rssAfterChurnMB": 136
+  },
+  "osintUniqueKeys": {
+    "requests": 3000,
+    "rssBeforeMB": 136,
+    "rssAfterMB": 136,
+    "cacheBound": "maxEntries=1000 (LRU)"
+  },
+  "cacheKeysAtEnd": 3,
+  "inflightAtEnd": 1
+}

@@ -1,0 +1,17 @@
+node_modules
+.git
+.github
+.env
+.env.*
+!.env.example
+test
+docs
+coverage
+sbom.json
+*.log
+Dockerfile
+.dockerignore
+scripts/loadtest*.js
+scripts/browser-tests.js
+scripts/prod-smoke.js
+scripts/scan-secrets.js

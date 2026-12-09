@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="meridian-mode" content="standalone">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Meridian: a live planetary intelligence map. Flights, satellites, cameras and events on one calm globe.">
+<meta name="theme-color" content="#07060d">
+<script src="/assets/theme-boot.js"></script>
+<title>Meridian — See the whole planet, live</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/assets/app.css">
+</head>
+<body class="lock">
+<a class="skip" href="#top">Skip to content</a>
+<canvas id="c" aria-hidden="true"></canvas><div class="veil"></div>
+<div id="ld"><div class="ldn"><span id="ldn">0</span><i>%</i></div><div class="ldt">Meridian</div><div class="ldb"><b id="ldb"></b></div></div>
+<div id="cur"><span id="curt"></span></div>
+<div id="say" role="status" aria-live="polite" aria-atomic="true"><b>ORI-1 &middot; COMMS</b><span id="sayt"></span><button class="btn p sb" id="sayb" style="display:none">Launch the map &rarr;</button></div>
+<div id="app" role="region" aria-label="Live map">
+  <div id="dbar" class="dbar" role="status" hidden></div>
+  <div class="bar">
+    <button class="btn" id="back">&larr; Story</button><b>Live map</b><span class="tag">Demo data</span>
+    <div class="ask"><input id="askq" aria-label="Ask the planet" placeholder="Ask the planet…  e.g. flights near Tokyo" autocomplete="off" spellcheck="false"><kbd id="askk" aria-hidden="true">Ctrl K</kbd><div id="askr"></div></div>
+    <button class="tt" id="shareb" aria-label="Record a flythrough" title="Record a flythrough">&#9210;</button><button class="tt" id="tt2" aria-label="Toggle dark mode"></button>
+  </div>
+  <aside class="pnl l">
+    <div class="tabs"><button class="on" data-t="lay">Layers</button><button data-t="watch">Watch <i id="pinn"></i></button></div>
+    <div class="tp" id="t-lay">
+      <div class="tgs">
+        <div class="row"><button class="tg on" data-l="f">Flights</button><button class="ex" data-k="f" aria-label="Explain flights">i</button></div>
+        <div class="row"><button class="tg on" data-l="s">Satellites</button><button class="ex" data-k="s" aria-label="Explain satellites">i</button></div>
+        <div class="row"><button class="tg on" data-l="c">Cameras</button><button class="ex" data-k="c" aria-label="Explain cameras">i</button></div>
+        <div class="row"><button class="tg on" data-l="t">Cities</button><button class="ex" data-k="t" aria-label="Explain cities">i</button></div>
+        <div class="row" data-secret hidden><button class="tg" data-l="a">Aurora &#10022;</button><button class="ex" data-k="a" aria-label="Explain aurora">i</button></div>
+      </div>
+      <div class="st">Aircraft <b id="ac">10,400</b><br>Satellites <b id="satn">—</b><br>Cameras <b id="camn">—</b><br><span id="ro">Cursor &mdash;</span><br><span id="utc"></span></div><div class="feed" id="feed"></div>
+    </div>
+    <div class="tp" id="t-watch" hidden><div id="pins"></div><p class="hint">Click anywhere on the globe, then choose &ldquo;Pin this place&rdquo;. I&rsquo;ll alert you when something happens within 1,800 km.</p></div>
+  </aside>
+  <aside class="pnl r">
+    <div class="tabs"><button class="on" data-t="city">Cities</button><button data-t="above">Above me</button></div>
+    <div class="tp" id="t-city"><div id="chips"></div></div>
+    <div class="tp" id="t-above" hidden><button class="btn p" id="locb" style="width:100%;justify-content:center">Use my location</button><select class="sel" id="citysel"><option value="">…or pick a city</option></select><div class="card2" id="abovec"></div></div>
+  </aside>
+  <div class="dock"><button id="tpl" aria-label="Replay">&#9654;</button><input type="range" id="tl" min="0" max="100" value="100" aria-label="Time machine"><span id="tlab">Live</span></div>
+  <div class="zoom"><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">&minus;</button></div>
+</div>
+<div class="rec" id="recb">&#9679; REC</div>
+<div id="vid" role="dialog" aria-modal="true" aria-label="Recorded flythrough"><div><video id="vidv" controls playsinline></video><p class="hint">Your flythrough is ready.</p><a class="btn p" id="vida" download="meridian-flythrough.webm">Download</a> <button class="btn" id="vidc">Close</button></div></div>
+<div id="tip"></div><div id="err" role="alert"></div><div id="nogl" role="status" hidden>The 3D globe is not available on this device or browser. Choose &ldquo;Launch the live map&rdquo; to open a plain data view instead.</div><div id="fb" role="dialog" aria-modal="true" aria-labelledby="fbt" hidden><div class="fbc"><button class="btn" id="fbx" type="button">Close</button><h2 id="fbt">Data view</h2><div id="fbbody"></div></div></div><div id="pg"></div><div id="kscroll"><i></i><span id="ksT">Scroll to begin</span></div><div id="dip"></div><div id="flash"></div><div id="cur2"></div>
+<nav aria-label="Main">
+  <a class="logo" href="#top">Meridian</a>
+  <div class="links"><a href="#air">Story</a><a href="#tools">Tools</a><a href="/api/layers">API</a><button class="tt" id="tt" aria-label="Toggle dark mode"></button><a class="go launch" href="#app">Launch map</a></div>
+</nav>
+<div class="dots" id="dots" role="navigation" aria-label="Page sections"></div>
+
+<main id="top">
+  <section class="s hero" data-name="Intro">
+    <div class="box plain">
+      <div class="eyebrow rv"><i></i>Live planetary intelligence</div>
+      <h1 class="rv d1">See the whole planet, <em>breathing.</em></h1>
+      <p class="rv d2">Flights, satellites, cameras and cyber signals on one calm, living globe. Open data, made understandable.</p>
+      <div class="btns rv d3"><a class="btn p launch" href="#app">Launch the live map &rarr;</a><a class="btn" href="#air">Watch the story</a></div>
+      <div class="stats rv d3">
+        <div data-n="15" data-s="">0<span>Data layers</span></div>
+        <div data-n="9" data-s="">0<span>Lookup tools</span></div>
+        <div data-n="0" data-s="">0<span>Paid keys required</span></div>
+      </div>
+    </div>
+    
+  </section>
+
+  <section class="s" id="air" data-name="Air">
+    <div class="box">
+      <div class="eyebrow rv"><i></i>01 &middot; Air</div>
+      <h2 class="rv d1">Every flight, <em>one calm view.</em></h2>
+      <p class="rv d2">Thousands of aircraft glide across the globe in real time. Filter by route, altitude or airline and the noise melts away.</p>
+      <div class="tags rv d3"><span>ADS-B</span><span>Routes</span><span>Altitude</span><span>Playback</span></div>
+    </div>
+  </section>
+
+  <section class="s r" data-name="Orbit">
+    <div class="box">
+      <div class="eyebrow rv"><i></i>02 &middot; Orbit</div>
+      <h2 class="rv d1">Look up. <em>Thousands of eyes</em> look back.</h2>
+      <p class="rv d2">Follow the space station and satellite constellations along their paths, and see exactly what is passing over any place.</p>
+      <div class="tags rv d3"><span>ISS</span><span>Constellations</span><span>Pass times</span></div>
+    </div>
+  </section>
+
+  <section class="s" data-name="Ground">
+    <div class="box">
+      <div class="eyebrow rv"><i></i>03 &middot; Ground</div>
+      <h2 class="rv d1">Zoom in to <em>what is happening.</em></h2>
+      <p class="rv d2">Public cameras, earthquakes, wildfires and weather alerts pulse onto the map the moment they happen.</p>
+      <div class="tags rv d3"><span>CCTV</span><span>Earthquakes</span><span>Wildfires</span><span>Weather</span></div>
+    </div>
+  </section>
+
+  <section class="s tools" id="tools" data-name="Tools">
+    <div class="eyebrow rv"><i></i>04 &middot; Recon toolkit</div>
+    <h2 class="rv d1">Powerful tools, <em>zero terminal.</em></h2>
+    <div class="grid">
+      <div class="card rv"><code>PORTS</code><h3>Port scan</h3><p>Nmap-style scans, summarised in plain language.</p></div>
+      <div class="card rv d1"><code>DNS</code><h3>DNS &amp; WHOIS</h3><p>Records, owners and history in one tidy panel.</p></div>
+      <div class="card rv d2"><code>TLS</code><h3>SSL certificates</h3><p>Check chains, expiry and transparency logs.</p></div>
+      <div class="card rv"><code>BGP</code><h3>ASN &amp; routing</h3><p>See who really owns an address and how it routes.</p></div>
+      <div class="card rv d1"><code>INTEL</code><h3>Threat intel</h3><p>IP reputation and CVE lookups with clear risk levels.</p></div>
+      <div class="card rv d2"><code>GEO</code><h3>IP geolocation</h3><p>Drop any address onto the globe instantly.</p></div>
+    </div>
+  </section>
+
+  <section class="s cta" id="cta" data-name="Launch">
+    <div class="box plain">
+      <div class="eyebrow rv"><i></i>Free &amp; open source</div>
+      <h2 class="rv d1">Ready when <em>you are.</em></h2>
+      <p class="rv d2">No sign-up wall. Open the map, explore, and make it yours.</p>
+      <div class="btns rv d3"><a class="btn p launch" href="#app">Launch the live map &rarr;</a><a class="btn" href="/api/layers">Browse the data API</a></div><div class="dive rv d3">Or keep scrolling and fly there with Ori &darr;</div>
+    </div>
+    <div class="mq"><div>FLIGHTS &#10022; SATELLITES &#10022; CAMERAS &#10022; EARTHQUAKES &#10022; WILDFIRES &#10022; WEATHER &#10022; FLIGHTS &#10022; SATELLITES &#10022; CAMERAS &#10022; EARTHQUAKES &#10022; WILDFIRES &#10022; WEATHER &#10022; </div></div><footer><span>&copy; 2026 Meridian</span><span>Third-party open data: may be delayed or wrong. Not for navigation, trading or emergencies.</span><span>Built on open data</span></footer>
+  </section>
+  <section class="s warp" data-name="Warp"><div class="wcap"><div class="chap" id="chap"><small id="chn">01</small><b id="cht">Low orbit</b></div><div class="hud"><div><span>ALTITUDE</span><b id="halt">120 km</b></div><div class="hmid"><small class="hk" id="hk">Keep scrolling</small><div class="hseg" id="hseg"><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="hr"><span>VELOCITY</span><b id="hvel">27,600 km/h</b></div></div></div></section>
+</main>
+
+<script src="/vendor/three.min.js"></script>
+<script src="/vendor/CopyShader.js"></script>
+<script src="/vendor/LuminosityHighPassShader.js"></script>
+<script src="/vendor/EffectComposer.js"></script>
+<script src="/vendor/RenderPass.js"></script>
+<script src="/vendor/ShaderPass.js"></script>
+<script src="/vendor/UnrealBloomPass.js"></script>
+<script src="/assets/app.js"></script>
+</body>
+</html>

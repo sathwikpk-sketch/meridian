@@ -1,0 +1,18 @@
+# Single-instance production-style run:  docker compose up --build
+# Rate limits and caches are per instance. Do not scale replicas without a shared store: see docs/OPERATIONS.md.
+services:
+  meridian:
+    build: .
+    image: meridian-api:local
+    ports: ["127.0.0.1:3000:3000"]   # put a TLS-terminating reverse proxy in front for public use
+    env_file: .env                     # copy .env.example to .env first
+    environment: { NODE_ENV: production }
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
+    restart: unless-stopped
+    stop_grace_period: 15s

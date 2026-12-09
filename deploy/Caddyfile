@@ -1,0 +1,10 @@
+# Automatic HTTPS (Let's Encrypt) in front of the container. Replace the domain.
+meridian.example.org {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000 {
+		flush_interval -1          # do not buffer the server-sent-events stream
+		health_uri /readyz
+		health_interval 15s
+	}
+	log { output file /var/log/caddy/meridian.log { roll_size 50mb roll_keep 7 } format json }
+}
