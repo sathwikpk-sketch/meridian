@@ -2,13 +2,13 @@
 # ---- build stage: install production dependencies reproducibly from the lockfile ----
 # For fully reproducible builds pin the base image by digest:
 #   docker pull node:22.11-alpine3.20 && docker inspect --format '{{index .RepoDigests 0}}' node:22.11-alpine3.20
-FROM node:22.11-alpine3.20 AS deps
+FROM node:24.1-alpine3.20 AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 
 # ---- runtime stage: minimal, non-root, no dev tooling, no tests ----
-FROM node:22.11-alpine3.20 AS runtime
+FROM node:24.1-alpine3.20 AS runtime
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000
 WORKDIR /app
 COPY --from=deps --chown=node:node /app/node_modules ./node_modules
