@@ -304,9 +304,10 @@ function astUpdate(t,i,f){
  ast.updateMatrixWorld();tv1.set(0,-.02,-.36);ast.localToWorld(tv1);G.getWorldPosition(tv2);tv2.project(cam);tv2.set(tv2.x*hw,tv2.y*hh,-4);
  var tp=tgeo.attributes.position.array,dist=tv1.distanceTo(tv2);
  for(var j=0;j<30;j++){var u=j/29,sg=Math.sin(Math.PI*u);tp[j*3]=tv1.x+(tv2.x-tv1.x)*u+Math.sin(u*9+t*2)*.015*sg;tp[j*3+1]=tv1.y+(tv2.y-tv1.y)*u-sg*dist*.18+Math.cos(u*7+t*1.7)*.012*sg;tp[j*3+2]=tv1.z+(tv2.z-tv1.z)*u}
- tgeo.attributes.position.needsUpdate=true;teth.material.opacity=.65*(wp>.1?0:(mode==='app'?1:Math.min(1,Math.abs(i+f-4)*1.5)));
- mh.size=.14+.06*Math.sin(t*4);if(pingT>0){pingT-=dtG*.8;pmat.size=.05+(1-pingT)*.3;pmat.opacity=Math.max(0,pingT)}else pmat.opacity=0;
- aur.visible=mode==='app'&&!!lay.a;var kpK=Math.min(1.4,.5+kpLive*.12);aurM[0].opacity=aurM[1].opacity=(.45+.25*Math.sin(t*1.5))*kpK;evM.size=.055+.015*Math.sin(t*5);evPts.visible=mode==='app';pinPts.visible=mode==='app';
+ tgeo.attributes.position.needsUpdate=true;teth.visible=mode==='story';ast.visible=mode==='story'||zc>2.2;teth.material.opacity=.65*(wp>.1?0:Math.min(1,Math.abs(i+f-4)*1.5));
+ var zs=Math.max(.1,Math.min(1.15,(zc-1)/2.6));
+ mc.size=.05*zs;mh.size=(.11+.04*Math.sin(t*4))*zs;if(pingT>0){pingT-=dtG*.8;pmat.size=(.04+(1-pingT)*.12)*zs;pmat.opacity=Math.max(0,pingT)}else pmat.opacity=0;
+ aur.visible=mode==='app'&&!!lay.a;var kpK=Math.min(1.4,.5+kpLive*.12);aurM[0].opacity=aurM[1].opacity=(.45+.25*Math.sin(t*1.5))*kpK;evM.size=(.05+.012*Math.sin(t*5))*zs;issM.size=.07*zs;evPts.visible=mode==='app';pinPts.visible=mode==='app';
  if(window.__live)liveVis();var ip=window.__issLive||issAt(Date.now()/60000);issP.position.copy(ll(ip[0],ip[1],1.1));issM.opacity=!(window.__issLive||demoOn())?0:mode==='app'?(lay.s?1:0):.9*Math.max(.15,1-Math.abs(i+f-2));labels()}
 function pick(cx,cy){var v=new THREE.Vector3(cx/W*2-1,-(cy/H)*2+1,.5).unproject(cam),d=v.sub(cam.position).normalize(),o=cam.position.clone().sub(G.position),b=o.dot(d),c=o.dot(o)-1,ds=b*b-c;if(ds<0)return null;return G.worldToLocal(cam.position.clone().add(d.multiplyScalar(-b-Math.sqrt(ds)))).normalize()}
 function geo(v){var lo=Math.atan2(v.z,-v.x)*180/Math.PI-180;if(lo<-180)lo+=360;return[Math.asin(v.y)*180/Math.PI,lo]}
